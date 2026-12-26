@@ -1,0 +1,46 @@
+name: GitHub annotations demo
+
+on:
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+  checks: write
+
+jobs:
+  annotations:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+          php-version: 8.4
+          tools: composer:v2
+
+    - name: Install dependencies
+      env:
+          COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ secrets.GITHUB_TOKEN }}"}}'
+      run: composer install --prefer-dist --no-interaction --no-progress
+
+    - name: Generate annotations
+      run: |
+        php bin/php-semver-checker-git compare "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}" --include-before=src --include-after=src --to-github-annotations=annotations.json
+
+    - name: Upload annotations artifact
+      uses: actions/upload-artifact@v7
+      with:
+        name: annotations
+        path: annotations.json
+
+    - name: Annotate
+      uses: yuzutech/annotations-action@v0.6.0
+      with:
+        repo-token: ${{ secrets.GITHUB_TOKEN }}
+        title: Semantic versioning
+        input: ./annotations.json
