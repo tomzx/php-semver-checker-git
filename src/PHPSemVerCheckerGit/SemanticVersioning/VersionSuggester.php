@@ -4,14 +4,13 @@ namespace PHPSemVerCheckerGit\SemanticVersioning;
 
 use PHPSemVerChecker\Report\Report;
 use PHPSemVerChecker\SemanticVersioning\Level;
-use vierbergenlars\SemVer\version as SemanticVersion;
 
 class VersionSuggester
 {
 	/**
 	 * @param \PHPSemVerChecker\Report\Report $report
-	 * @param \vierbergenlars\SemVer\version  $tag
-	 * @return \vierbergenlars\SemVer\version
+	 * @param \PHPSemVerCheckerGit\SemanticVersioning\SemanticVersion  $tag
+	 * @return \PHPSemVerCheckerGit\SemanticVersioning\SemanticVersion
 	 */
 	public function suggest(Report $report, SemanticVersion $tag)
 	{
@@ -20,7 +19,7 @@ class VersionSuggester
 		if ($suggestedLevel === Level::NONE) {
 			return $newTag;
 		}
-		if ($newTag->getPrerelease()) {
+		if ($newTag->hasPrerelease()) {
 			$newTag->inc('prerelease');
 			return $newTag;
 		}

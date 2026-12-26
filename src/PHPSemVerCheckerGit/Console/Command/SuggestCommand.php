@@ -2,25 +2,21 @@
 
 namespace PHPSemVerCheckerGit\Console\Command;
 
-use Gitter\Client;
-use Gitter\Repository;
 use PHPSemVerChecker\Analyzer\Analyzer;
 use PHPSemVerChecker\Finder\Finder;
 use PHPSemVerChecker\Report\Report;
 use PHPSemVerChecker\Reporter\Reporter;
 use PHPSemVerCheckerGit\Filter\SourceFilter;
 use PHPSemVerCheckerGit\Repository\CommitResolver;
+use PHPSemVerCheckerGit\Repository\GitRepository;
+use PHPSemVerCheckerGit\SemanticVersioning\SemanticVersion;
 use PHPSemVerCheckerGit\SemanticVersioning\VersionSuggester;
 use PHPSemVerCheckerGit\SourceFileProcessor;
-use RuntimeException;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\ConsoleOutputInterface;
 use Symfony\Component\Console\Output\NullOutput;
 use Symfony\Component\Console\Output\OutputInterface;
-use vierbergenlars\SemVer\expression as SemanticExpression;
-use vierbergenlars\SemVer\SemVerException as SemanticVersionException;
-use vierbergenlars\SemVer\version as SemanticVersion;
 
 class SuggestCommand extends BaseCommand
 {
@@ -45,12 +41,11 @@ class SuggestCommand extends BaseCommand
 
 	/**
 	 * @param string $directory
-	 * @return \Gitter\Repository
+	 * @return \PHPSemVerCheckerGit\Repository\GitRepository
 	 */
 	private function getRepository($directory)
 	{
-		$client = new Client();
-		return $client->getRepository($directory);
+		return new GitRepository($directory);
 	}
 
 	/**
@@ -97,7 +92,7 @@ class SuggestCommand extends BaseCommand
 		}
 
 		$initialBranch = $repository->getCurrentBranch();
-		$initialHead = trim($repository->getClient()->run($repository, 'rev-parse --verify HEAD'));
+		$initialHead = $repository->revParse('HEAD');
 
 		if ( ! $onlyVersion) {
 			$output->writeln('<info>Testing ' . $against . ' against tag: ' . $compareTag . '</info>');
@@ -164,8 +159,8 @@ class SuggestCommand extends BaseCommand
 
 	/**
 	 * @param \PHPSemVerChecker\Report\Report $report
-	 * @param \vierbergenlars\SemVer\version  $tag
-	 * @return \vierbergenlars\SemVer\version
+	 * @param \PHPSemVerCheckerGit\SemanticVersioning\SemanticVersion  $tag
+	 * @return \PHPSemVerCheckerGit\SemanticVersioning\SemanticVersion
 	 */
 	private function getNextTag(Report $report, SemanticVersion $tag)
 	{
@@ -173,25 +168,21 @@ class SuggestCommand extends BaseCommand
 	}
 
 	/**
-	 * @param \Gitter\Repository $repository
+	 * @param \PHPSemVerCheckerGit\Repository\GitRepository $repository
 	 * @param string              $tag
 	 * @return string|null
 	 */
-	protected function findPreviousTag(Repository $repository, $tag)
+	protected function findPreviousTag(GitRepository $repository, $tag)
 	{
 		$tags = $this->filterTags((array)$repository->getTags());
 		usort($tags, function ($left, $right) {
-			return version_compare(ltrim($left, 'vV'), ltrim($right, 'vV'));
+			return SemanticVersion::compare($left, $right);
 		});
 
 		$previousTag = null;
 		foreach ($tags as $candidate) {
-			try {
-				if (SemanticVersion::eq($candidate, $tag)) {
-					return $previousTag;
-				}
-			} catch (RuntimeException $e) {
-				continue;
+			if (SemanticVersion::eq($candidate, $tag)) {
+				return $previousTag;
 			}
 			$previousTag = $candidate;
 		}
@@ -200,10 +191,10 @@ class SuggestCommand extends BaseCommand
 	}
 
 	/**
-	 * @param \Gitter\Repository $repository
+	 * @param \PHPSemVerCheckerGit\Repository\GitRepository $repository
 	 * @return null|string
 	 */
-	private function getInitialTag(Repository $repository)
+	private function getInitialTag(GitRepository $repository)
 	{
 		$tag = $this->config->get('tag');
 		if ($tag === null) {
@@ -213,34 +204,28 @@ class SuggestCommand extends BaseCommand
 	}
 
 	/**
-	 * @param \Gitter\Repository $repository
+	 * @param \PHPSemVerCheckerGit\Repository\GitRepository $repository
 	 * @return string|null
 	 */
-	protected function findLatestTag(Repository $repository)
+	protected function findLatestTag(GitRepository $repository)
 	{
 		return $this->findTag($repository, '*');
 	}
 
 	/**
-	 * @param \Gitter\Repository $repository
+	 * @param \PHPSemVerCheckerGit\Repository\GitRepository $repository
 	 * @param string             $tag
 	 * @return string|null
 	 */
-	protected function findTag(Repository $repository, $tag)
+	protected function findTag(GitRepository $repository, $tag)
 	{
-		$tags = (array)$repository->getTags();
-		$tags = $this->filterTags($tags);
-
-		$tagExpression = new SemanticExpression($tag);
+		$tags = $this->filterTags((array)$repository->getTags());
 
 		try {
-			// Throws an exception if it cannot find a matching version
-			$satisfyingTag = $tagExpression->maxSatisfying($tags);
-		} catch (SemanticVersionException $e) {
+			return SemanticVersion::maxSatisfying($tags, $tag);
+		} catch (\InvalidArgumentException $e) {
 			return null;
 		}
-
-		return $this->getMappedVersionTag($tags, $satisfyingTag);
 	}
 
 	/**
@@ -251,32 +236,10 @@ class SuggestCommand extends BaseCommand
 	{
 		$filteredTags = [];
 		foreach ($tags as $tag) {
-			try {
-				new SemanticVersion($tag);
+			if (SemanticVersion::isValid($tag)) {
 				$filteredTags[] = $tag;
-			} catch (SemanticVersionException $e) {
-				// Do nothing
 			}
 		}
 		return $filteredTags;
-	}
-
-	/**
-	 * @param string[]                                   $tags
-	 * @param \vierbergenlars\SemVer\version|string|null $versionTag
-	 * @return string|null
-	 */
-	private function getMappedVersionTag(array $tags, $versionTag)
-	{
-		foreach ($tags as $tag) {
-			try {
-				if (SemanticVersion::eq($versionTag, $tag)) {
-					return $tag;
-				}
-			} catch (RuntimeException $e) {
-				// Do nothing
-			}
-		}
-		return null;
 	}
 }

@@ -2,7 +2,6 @@
 
 namespace PHPSemVerCheckerGit\Repository;
 
-use Gitter\Repository;
 use Symfony\Component\Process\Process;
 
 class WorkingTreeChanges
@@ -13,9 +12,9 @@ class WorkingTreeChanges
 	private $repositoryPath;
 
 	/**
-	 * @param \Gitter\Repository $repository
+	 * @param \PHPSemVerCheckerGit\Repository\GitRepository $repository
 	 */
-	public function __construct(Repository $repository)
+	public function __construct(GitRepository $repository)
 	{
 		$this->repositoryPath = $repository->getPath();
 	}

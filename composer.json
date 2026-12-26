@@ -20,20 +20,14 @@
 	"support": {
 		"issues": "https://github.com/tomzx/php-semver-checker-git/issues"
 	},
-	"repositories": [
-		{
-			"type": "vcs",
-			"url": "https://github.com/tomzx/gitter"
-		}
-	],
 	"require": {
 		"php": "^8.2",
-		"klaussilveira/gitter": "dev-php-semver-checker",
+		"composer/semver": "^3.6",
 		"nikic/php-parser": "^5.9",
 		"symfony/console": "^6.0 || ^7.0",
+		"symfony/process": "^6.4 || ^7.0",
 		"symfony/yaml": "^6.4.50 || ^7.4.23",
-		"tomzx/php-semver-checker": "^0.20.0",
-		"vierbergenlars/php-semver": "^3.0.2"
+		"tomzx/php-semver-checker": "^0.20.0"
 	},
 	"require-dev": {
 		"mockery/mockery": "^1.4.4",

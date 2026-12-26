@@ -2,13 +2,13 @@
 
 namespace PHPSemVerCheckerGit\Console\Command;
 
-use Gitter\Client;
-use Gitter\Repository;
 use PHPSemVerChecker\Analyzer\Analyzer;
 use PHPSemVerChecker\Finder\Finder;
 use PHPSemVerChecker\Scanner\Scanner;
 use PHPSemVerCheckerGit\Filter\SourceFilter;
+use PHPSemVerCheckerGit\Repository\GitRepository;
 use PHPSemVerCheckerGit\Repository\WorkingTreeChanges;
+use PHPSemVerCheckerGit\SemanticVersioning\SemanticVersion;
 use PHPSemVerCheckerGit\SemanticVersioning\VersionSuggester;
 use PHPSemVerCheckerGit\TemporaryDirectory;
 use RuntimeException;
@@ -16,8 +16,6 @@ use Symfony\Component\Console\Helper\Table;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
-use vierbergenlars\SemVer\SemVerException as SemanticVersionException;
-use vierbergenlars\SemVer\version as SemanticVersion;
 
 class HistoryCommand extends BaseCommand
 {
@@ -44,7 +42,7 @@ class HistoryCommand extends BaseCommand
 	 */
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
-		$repository = (new Client())->getRepository(getcwd());
+		$repository = new GitRepository(getcwd());
 		$tags = $this->getSemanticTags($repository);
 		if (count($tags) < 2) {
 			$output->writeln('<error>At least two semantic version tags are required.</error>');
@@ -95,7 +93,7 @@ class HistoryCommand extends BaseCommand
 	}
 
 	/**
-	 * @param \Gitter\Repository $repository
+	 * @param \PHPSemVerCheckerGit\Repository\GitRepository $repository
 	 * @param string             $initialTag
 	 * @param string             $finalTag
 	 * @param string|null        $includeBefore
@@ -104,7 +102,7 @@ class HistoryCommand extends BaseCommand
 	 * @param string|null        $excludeAfter
 	 * @return array
 	 */
-	private function analyzeTagPairRow(Repository $repository, $initialTag, $finalTag, $includeBefore, $excludeBefore, $includeAfter, $excludeAfter)
+	private function analyzeTagPairRow(GitRepository $repository, $initialTag, $finalTag, $includeBefore, $excludeBefore, $includeAfter, $excludeAfter)
 	{
 		$report = $this->analyzeTagPair(
 			new WorkingTreeChanges($repository),
@@ -130,7 +128,7 @@ class HistoryCommand extends BaseCommand
 	}
 
 	/**
-	 * @param \Gitter\Repository $repository
+	 * @param \PHPSemVerCheckerGit\Repository\GitRepository $repository
 	 * @param string[]           $tags
 	 * @param int                $jobs
 	 * @param string|null        $includeBefore
@@ -139,7 +137,7 @@ class HistoryCommand extends BaseCommand
 	 * @param string|null        $excludeAfter
 	 * @return array
 	 */
-	private function analyzeTagPairsInParallel(Repository $repository, array $tags, $jobs, $includeBefore, $excludeBefore, $includeAfter, $excludeAfter)
+	private function analyzeTagPairsInParallel(GitRepository $repository, array $tags, $jobs, $includeBefore, $excludeBefore, $includeAfter, $excludeAfter)
 	{
 		$resultDirectory = new TemporaryDirectory();
 		$resultDirectoryPath = $resultDirectory->getPath();
@@ -262,38 +260,31 @@ class HistoryCommand extends BaseCommand
 	}
 
 	/**
-	 * @param \Gitter\Repository $repository
+	 * @param \PHPSemVerCheckerGit\Repository\GitRepository $repository
 	 * @return string[]
 	 */
-	private function getSemanticTags(Repository $repository)
+	private function getSemanticTags(GitRepository $repository)
 	{
 		$tags = [];
 		foreach ((array)$repository->getTags() as $tag) {
-			try {
-				new SemanticVersion($tag);
+			if (SemanticVersion::isValid($tag)) {
 				$tags[] = $tag;
-			} catch (SemanticVersionException $e) {
-				continue;
 			}
 		}
 		usort($tags, function ($left, $right) {
-			return version_compare(ltrim($left, 'vV'), ltrim($right, 'vV'));
+			return SemanticVersion::compare($left, $right);
 		});
 		return array_values($tags);
 	}
 
 	/**
-	 * @param \vierbergenlars\SemVer\version $suggestedTag
+	 * @param \PHPSemVerCheckerGit\SemanticVersioning\SemanticVersion $suggestedTag
 	 * @param string                         $finalTag
 	 * @return bool
 	 */
 	private function isSameVersion(SemanticVersion $suggestedTag, $finalTag)
 	{
-		try {
-			return SemanticVersion::eq($suggestedTag, $finalTag);
-		} catch (RuntimeException $e) {
-			return false;
-		}
+		return SemanticVersion::eq($suggestedTag, $finalTag);
 	}
 
 	/**

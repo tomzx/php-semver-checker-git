@@ -4,9 +4,9 @@ namespace PHPSemVerCheckerGit\Tests;
 
 use PHPSemVerChecker\SemanticVersioning\Level;
 use PHPSemVerCheckerGit\Console\Command\SuggestCommand;
+use PHPSemVerCheckerGit\SemanticVersioning\SemanticVersion;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
-use vierbergenlars\SemVer\version;
 
 class SuggestCommandTest extends TestCase
 {
@@ -15,11 +15,11 @@ class SuggestCommandTest extends TestCase
      * @param int $major
      * @param int $minor
      * @param int $patch
-     * @return \vierbergenlars\SemVer\version
+     * @return \PHPSemVerCheckerGit\SemanticVersioning\SemanticVersion
      */
     private function getMockedVersion($major, $minor, $patch)
     {
-        return new version("$major.$minor.$patch", true);
+        return new SemanticVersion("$major.$minor.$patch");
     }
 
     /**
@@ -65,19 +65,19 @@ class SuggestCommandTest extends TestCase
 
     /**
      * @param $level
-     * @param \vierbergenlars\SemVer\version $version
+     * @param \PHPSemVerCheckerGit\SemanticVersioning\SemanticVersion $version
      * @param $expected
      * @throws \ReflectionException
      * @test
      * @dataProvider provideGetNextTag
      */
-    public function testGetNextTag($level, version $version, $expected)
+    public function testGetNextTag($level, SemanticVersion $version, $expected)
     {
         $report = $this->getMockBuilder('PHPSemVerChecker\Report\Report')->disableOriginalConstructor()->getMock();
         $report->expects($this->once())->method('getSuggestedLevel')->willReturn($level);
 
         $result = $this->getNextTagMethod()->invoke(new SuggestCommand(), $report, $version);
-        $this->assertInstanceOf('vierbergenlars\SemVer\version', $result);
+        $this->assertInstanceOf(SemanticVersion::class, $result);
         $this->assertEquals($expected, $result->getVersion());
     }
 }

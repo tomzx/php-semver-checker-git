@@ -2,7 +2,6 @@
 
 namespace PHPSemVerCheckerGit\Console\Command;
 
-use Gitter\Client;
 use InvalidArgumentException;
 use PHPSemVerChecker\Analyzer\Analyzer;
 use PHPSemVerChecker\Finder\Finder;
@@ -13,6 +12,7 @@ use PHPSemVerCheckerGit\Reporter\JsonReporter;
 use PHPSemVerCheckerGit\Reporter\LocationMapper;
 use PHPSemVerCheckerGit\Reporter\PathAwareReporter;
 use PHPSemVerCheckerGit\Repository\CommitResolver;
+use PHPSemVerCheckerGit\Repository\GitRepository;
 use PHPSemVerCheckerGit\Repository\WorkingTreeChanges;
 use PHPSemVerCheckerGit\TemporaryDirectory;
 use Symfony\Component\Console\Helper\ProgressBar;
@@ -70,9 +70,7 @@ class CompareCommand extends BaseCommand {
 		$beforeScanner = new Scanner();
 		$afterScanner = new Scanner();
 
-		$client = new Client();
-
-		$repository = $client->getRepository($targetDirectory);
+		$repository = new GitRepository($targetDirectory);
 
 		$commitResolver = new CommitResolver();
 		$commitBeforeHash = $commitResolver->resolve($repository, $commitBefore);
@@ -109,7 +107,7 @@ class CompareCommand extends BaseCommand {
 			$modifiedFiles = $this->filterPhpFiles($modifiedFiles);
 
 			$initialBranch = $repository->getCurrentBranch();
-			$initialHead = trim($repository->getClient()->run($repository, 'rev-parse --verify HEAD'));
+			$initialHead = $repository->revParse('HEAD');
 
 			$repository->checkout($commitBeforeHash);
 			$sourceBefore = $finder->findFromString($targetDirectory, $includeBefore, $excludeBefore);

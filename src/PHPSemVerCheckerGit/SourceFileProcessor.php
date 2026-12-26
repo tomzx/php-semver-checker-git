@@ -2,7 +2,7 @@
 
 namespace PHPSemVerCheckerGit;
 
-use Gitter\Repository;
+use PHPSemVerCheckerGit\Repository\GitRepository;
 use PHPSemVerChecker\Finder\Finder;
 use PHPSemVerChecker\Scanner\Scanner;
 use PHPSemVerCheckerGit\Filter\SourceFilter;
@@ -12,7 +12,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 class SourceFileProcessor
 {
     /**
-     * @var \Gitter\Repository
+     * @var \PHPSemVerCheckerGit\Repository\GitRepository
      */
     private $repository;
 
@@ -44,13 +44,13 @@ class SourceFileProcessor
     /**
      * SourceFileProcessor constructor.
      * @param PHPSemVerCheckerGit\Filter\SourceFilter $filter
-     * @param \Gitter\Repository $repository
+     * @param \PHPSemVerCheckerGit\Repository\GitRepository $repository
      * @param \Symfony\Component\Console\Output\OutputInterface $output
      * @param \PHPSemVerChecker\Finder\Finder $finder
      * @param string $directory
      * @param string[] $modifiedFiles
      */
-    public function __construct(SourceFilter $filter, Repository $repository, OutputInterface $output, Finder $finder, $directory, array $modifiedFiles)
+    public function __construct(SourceFilter $filter, GitRepository $repository, OutputInterface $output, Finder $finder, $directory, array $modifiedFiles)
     {
         $this->repository = $repository;
         $this->output = $output;
