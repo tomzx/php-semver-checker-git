@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "dd858e38eee3dc07545dac253900b61c",
+    "content-hash": "c968bd76dbad18cbfca6243b645116e7",
     "packages": [
         {
             "name": "hassankhan/config",
