@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "86b928b649187861763f45960a9a6841",
+    "content-hash": "bd295c7625534e08bfd0aa8dba4d1622",
     "packages": [
         {
             "name": "klaussilveira/gitter",
