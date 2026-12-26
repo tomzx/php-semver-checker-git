@@ -113,6 +113,8 @@ php bin/php-semver-checker-git suggest --allow-detached --include-before=src --i
 
 Note: `--allow-detached` is very useful when you are running this command on [`GitHub actions`](https://github.com/features/actions) or any other continuous integration provider. It is necessary when a checkout is done on a particular commit, which makes `HEAD` become `detached`. If this option is not passed to the command, it will abort. This is done because it is impossible to revert the original `detached` branch when the `suggest` command completes.
 
+If `HEAD` resolves to the selected tag, `suggest` compares the previous semantic version tag against the selected tag. The suggested version still increments from the selected tag.
+
 ### Compare HEAD against a specific tag constraint
 
 ```bash

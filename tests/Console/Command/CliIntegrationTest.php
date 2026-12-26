@@ -67,6 +67,23 @@ class CliIntegrationTest extends TestCase
 		$this->assertSame($this->afterHash, $json['after']);
 	}
 
+	public function testSuggestUsesPreviousTagWhenHeadMatchesSelectedTag()
+	{
+		$this->runGit(['tag', 'v2.0.0']);
+
+		[$exitCode, $output] = $this->runCli([
+			'suggest',
+			'--only-version',
+			'--allow-detached',
+			'--include-before=src',
+			'--include-after=src',
+		]);
+
+		$this->assertSame(0, $exitCode);
+		$this->assertSame("3.0.0\n", $output);
+		$this->assertSame('v2.0.0', trim($this->runGit(['describe', '--tags', '--exact-match', 'HEAD'])));
+	}
+
 	public function testSuggestOutputsOnlySuggestedVersion()
 	{
 		[$exitCode, $output, $errorOutput] = $this->runCli([

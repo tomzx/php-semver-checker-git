@@ -86,11 +86,21 @@ class SuggestCommand extends BaseCommand
 		$tagHash = $commitResolver->resolve($repository, $tag);
 		$againstHash = $commitResolver->resolve($repository, $against);
 
+		$compareTag = $tag;
+		$compareTagHash = $tagHash;
+		if ($tagHash === $againstHash) {
+			$previousTag = $this->findPreviousTag($repository, $tag);
+			if ($previousTag !== null) {
+				$compareTag = $previousTag;
+				$compareTagHash = $commitResolver->resolve($repository, $compareTag);
+			}
+		}
+
 		$initialBranch = $repository->getCurrentBranch();
 		$initialHead = trim($repository->getClient()->run($repository, 'rev-parse --verify HEAD'));
 
 		if ( ! $onlyVersion) {
-			$output->writeln('<info>Testing ' . $against . ' against tag: ' . $tag . '</info>');
+			$output->writeln('<info>Testing ' . $against . ' against tag: ' . $compareTag . '</info>');
 		}
 
 		$sourceFileProcessor = new SourceFileProcessor(
@@ -99,7 +109,7 @@ class SuggestCommand extends BaseCommand
 			$onlyVersion ? new NullOutput() : $output,
 			new Finder(),
 			$targetDirectory,
-			$repository->getModifiedFiles($tagHash, $againstHash)
+			$repository->getModifiedFiles($compareTagHash, $againstHash)
 		);
 
 		$after = $sourceFileProcessor->processFileList(
@@ -108,7 +118,7 @@ class SuggestCommand extends BaseCommand
 			$this->config->get('exclude-after')
 		);
 		$before = $sourceFileProcessor->processFileList(
-			$tagHash,
+			$compareTagHash,
 			$this->config->get('include-before'),
 			$this->config->get('exclude-before')
 		);
@@ -174,6 +184,33 @@ class SuggestCommand extends BaseCommand
 		}
 		$newTag->inc(strtolower(Level::toString($suggestedLevel)));
 		return $newTag;
+	}
+
+	/**
+	 * @param \Gitter\Repository $repository
+	 * @param string              $tag
+	 * @return string|null
+	 */
+	protected function findPreviousTag(Repository $repository, $tag)
+	{
+		$tags = $this->filterTags((array)$repository->getTags());
+		usort($tags, function ($left, $right) {
+			return version_compare(ltrim($left, 'vV'), ltrim($right, 'vV'));
+		});
+
+		$previousTag = null;
+		foreach ($tags as $candidate) {
+			try {
+				if (SemanticVersion::eq($candidate, $tag)) {
+					return $previousTag;
+				}
+			} catch (RuntimeException $e) {
+				continue;
+			}
+			$previousTag = $candidate;
+		}
+
+		return null;
 	}
 
 	/**
