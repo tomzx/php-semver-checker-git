@@ -35,6 +35,19 @@ class WorkingTreeChanges
 	}
 
 	/**
+	 * @param string $beforeCommit
+	 * @param string $afterCommit
+	 * @return string[]
+	 */
+	public function getChangedFilesBetween($beforeCommit, $afterCommit)
+	{
+		$diff = $this->runGit(['diff', '--name-only', '-z', '--no-renames', $beforeCommit, $afterCommit])->getOutput();
+		$files = array_values(array_unique($this->splitNull($diff)));
+		sort($files);
+		return $files;
+	}
+
+	/**
 	 * @param string   $commit
 	 * @param string[] $files
 	 * @param string   $destination

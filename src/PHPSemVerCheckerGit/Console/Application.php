@@ -3,6 +3,7 @@
 namespace PHPSemVerCheckerGit\Console;
 
 use PHPSemVerCheckerGit\Console\Command\CompareCommand;
+use PHPSemVerCheckerGit\Console\Command\HistoryCommand;
 use PHPSemVerCheckerGit\Console\Command\SuggestCommand;
 use Symfony\Component\Console\Application as SymfonyApplication;
 use Symfony\Component\Console\Command\HelpCommand;
@@ -42,6 +43,7 @@ class Application extends SymfonyApplication {
 
 		$commands[] = $this->add(new CompareCommand());
 		$commands[] = $this->add(new SuggestCommand());
+		$commands[] = $this->add(new HistoryCommand());
 		return $commands;
 	}
 }

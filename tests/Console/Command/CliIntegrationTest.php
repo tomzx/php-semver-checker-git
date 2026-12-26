@@ -142,6 +142,44 @@ class CliIntegrationTest extends TestCase
 		$this->assertSame('v2.0.0', trim($this->runGit(['describe', '--tags', '--exact-match', 'HEAD'])));
 	}
 
+	public function testHistoryComparesConsecutiveTags()
+	{
+		$this->runGit(['tag', 'v2.0.0']);
+		file_put_contents($this->temporaryDirectory.'/src/Foo.php', "<?php\nclass Foo { public function baz() {} }\n");
+		$this->runGit(['add', '.']);
+		$this->runGit(['commit', '-qm', 'third']);
+		$this->runGit(['tag', 'v2.1.0']);
+
+		$jsonPath = $this->temporaryDirectory.'/history.json';
+		[$exitCode, $output] = $this->runCli([
+			'history',
+			'--include-before=src',
+			'--include-after=src',
+			'--to-json='.$jsonPath,
+		]);
+
+		$this->assertSame(0, $exitCode);
+		$this->assertStringContainsString('Initial tag', $output);
+		$this->assertStringContainsString('Suggested tag', $output);
+		$this->assertSame('', $this->runGit(['status', '--porcelain', '--untracked-files=no']));
+
+		$history = json_decode(file_get_contents($jsonPath), true);
+		$this->assertSame([
+			[
+				'initial_tag' => 'v1.0.0',
+				'final_tag' => 'v2.0.0',
+				'suggested_tag' => '2.0.0',
+				'matches' => true,
+			],
+			[
+				'initial_tag' => 'v2.0.0',
+				'final_tag' => 'v2.1.0',
+				'suggested_tag' => '3.0.0',
+				'matches' => false,
+			],
+		], $history);
+	}
+
 	public function testSuggestOutputsOnlySuggestedVersion()
 	{
 		[$exitCode, $output, $errorOutput] = $this->runCli([

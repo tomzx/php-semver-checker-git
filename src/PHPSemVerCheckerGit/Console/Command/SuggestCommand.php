@@ -8,9 +8,9 @@ use PHPSemVerChecker\Analyzer\Analyzer;
 use PHPSemVerChecker\Finder\Finder;
 use PHPSemVerChecker\Report\Report;
 use PHPSemVerChecker\Reporter\Reporter;
-use PHPSemVerChecker\SemanticVersioning\Level;
 use PHPSemVerCheckerGit\Filter\SourceFilter;
 use PHPSemVerCheckerGit\Repository\CommitResolver;
+use PHPSemVerCheckerGit\SemanticVersioning\VersionSuggester;
 use PHPSemVerCheckerGit\SourceFileProcessor;
 use RuntimeException;
 use Symfony\Component\Console\Input\InputInterface;
@@ -169,21 +169,7 @@ class SuggestCommand extends BaseCommand
 	 */
 	private function getNextTag(Report $report, SemanticVersion $tag)
 	{
-		$newTag = new SemanticVersion($tag);
-		$suggestedLevel = $report->getSuggestedLevel();
-		if ($suggestedLevel === Level::NONE) {
-			return $newTag;
-		}
-		if ($newTag->getPrerelease()) {
-			$newTag->inc('prerelease');
-			return $newTag;
-		}
-		if ($newTag->getMajor() < 1 && $suggestedLevel === Level::MAJOR) {
-			$newTag->inc('minor');
-			return $newTag;
-		}
-		$newTag->inc(strtolower(Level::toString($suggestedLevel)));
-		return $newTag;
+		return (new VersionSuggester())->suggest($report, $tag);
 	}
 
 	/**
