@@ -84,6 +84,11 @@ jobs:
     - name: Build PHAR
       run: box compile
 
+    - name: Smoke-test PHAR
+      run: |
+        php php-semver-checker-git.phar --version
+        php php-semver-checker-git.phar list --no-ansi
+
     - name: Upload PHAR artifact
       uses: actions/upload-artifact@v7
       with:
