@@ -32,7 +32,7 @@
 		"nikic/php-parser": "^5.9",
 		"symfony/console": "^6.0 || ^7.0",
 		"symfony/yaml": "^6.4.50 || ^7.4.23",
-		"tomzx/php-semver-checker": "^0.18.0",
+		"tomzx/php-semver-checker": "^0.20.0",
 		"vierbergenlars/php-semver": "^3.0.2"
 	},
 	"require-dev": {
