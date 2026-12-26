@@ -29,11 +29,12 @@ jobs:
     - name: Install dependencies
       uses: nick-fields/retry@v4
       env:
-          COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ secrets.COMPOSER_GITHUB_TOKEN }}"}}'
+          COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ secrets.GITHUB_TOKEN }}"}}'
       with:
           timeout_minutes: 5
           max_attempts: 5
           command: |
+            set -e
             composer update --${{ matrix.stability }} --prefer-dist --no-interaction --no-progress
             # revert updated composer.lock
             git checkout composer.lock
