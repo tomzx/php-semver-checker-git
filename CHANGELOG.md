@@ -3,6 +3,9 @@
 This project follows [Semantic Versioning 2.0.0](http://semver.org/).
 
 ## <a name="unreleased"></a>Unreleased
+
+## <a name="v0.12.0"></a>v0.12.0 (2026-12-26)
+[Full Changelog](https://github.com/tomzx/php-semver-checker-git/compare/v0.11.0...v0.12.0)
 ### Added
 * `history` command to compare consecutive semantic version tags and report suggested versions
 * `history --jobs=N` option to analyze tag pairs in parallel
@@ -10,7 +13,6 @@ This project follows [Semantic Versioning 2.0.0](http://semver.org/).
 ### Changed
 * Optimized `history` with batched Git object extraction, garbage collection between pairs, and optional parallel workers
 * Bumped `tomzx/php-semver-checker` to ^0.20.0
-
 
 ## <a name="v0.11.0"></a>v0.11.0 (2026-12-26)
 [Full Changelog](https://github.com/tomzx/php-semver-checker-git/compare/v0.10.0...v0.11.0)
