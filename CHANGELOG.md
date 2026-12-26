@@ -3,6 +3,9 @@
 This project follows [Semantic Versioning 2.0.0](http://semver.org/).
 
 ## <a name="unreleased"></a>Unreleased
+
+## <a name="v0.11.0"></a>v0.11.0 (2026-12-26)
+[Full Changelog](https://github.com/tomzx/php-semver-checker-git/compare/v0.10.0...v0.11.0)
 ### Added
 * `compare --uncommitted` to compare staged, unstaged and untracked changes against a commit
 * `compare --to-github-annotations <file>` to output GitHub check annotations
