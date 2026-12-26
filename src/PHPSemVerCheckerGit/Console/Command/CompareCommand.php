@@ -14,6 +14,7 @@ use PHPSemVerCheckerGit\Reporter\LocationMapper;
 use PHPSemVerCheckerGit\Reporter\PathAwareReporter;
 use PHPSemVerCheckerGit\Repository\CommitResolver;
 use PHPSemVerCheckerGit\Repository\WorkingTreeChanges;
+use PHPSemVerCheckerGit\TemporaryDirectory;
 use Symfony\Component\Console\Helper\ProgressBar;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -76,34 +77,32 @@ class CompareCommand extends BaseCommand {
 		$commitResolver = new CommitResolver();
 		$commitBeforeHash = $commitResolver->resolve($repository, $commitBefore);
 		$locationMapper = new LocationMapper($targetDirectory);
-		$temporaryDirectory = null;
 		$commitAfterHash = 'WORKTREE';
 
 		if ($uncommitted) {
 			$workingTreeChanges = new WorkingTreeChanges($repository);
 			$modifiedFiles = $this->filterPhpFiles($workingTreeChanges->getChangedFiles($commitBeforeHash));
-			$temporaryDirectory = sys_get_temp_dir().'/php-semver-checker-git-'.bin2hex(random_bytes(8));
-			if (!mkdir($temporaryDirectory, 0777, true) && !is_dir($temporaryDirectory)) {
-				throw new \RuntimeException('Could not create temporary directory: ' . $temporaryDirectory);
+			$temporaryDirectory = new TemporaryDirectory();
+			$temporaryPath = $temporaryDirectory->getPath();
+			try {
+				$workingTreeChanges->exportFilesFromCommit($commitBeforeHash, $modifiedFiles, $temporaryPath);
+				$locationMapper = new LocationMapper($targetDirectory, [$temporaryPath => $targetDirectory]);
+
+				$sourceBefore = $finder->findFromString($temporaryPath, $includeBefore, $excludeBefore);
+				$sourceBeforeMatchedCount = count($sourceBefore);
+				$temporaryModifiedFiles = array_map(function ($file) use ($temporaryPath) {
+					return $temporaryPath . DIRECTORY_SEPARATOR . $file;
+				}, $modifiedFiles);
+				$sourceBefore = $sourceFilter->filter($sourceBefore, $temporaryModifiedFiles);
+				$this->scanFiles($beforeScanner, $sourceBefore, $output);
+
+				$sourceAfter = $finder->findFromString($targetDirectory, $includeAfter, $excludeAfter);
+				$sourceAfterMatchedCount = count($sourceAfter);
+				$sourceAfter = $sourceFilter->filter($sourceAfter, $modifiedFiles);
+				$this->scanFiles($afterScanner, $sourceAfter, $output);
+			} finally {
+				$temporaryDirectory->remove();
 			}
-			$workingTreeChanges->exportFilesFromCommit($commitBeforeHash, $modifiedFiles, $temporaryDirectory);
-			$locationMapper = new LocationMapper($targetDirectory, [$temporaryDirectory => $targetDirectory]);
-
-			$sourceBefore = $finder->findFromString($temporaryDirectory, $includeBefore, $excludeBefore);
-			$sourceBeforeMatchedCount = count($sourceBefore);
-			$temporaryModifiedFiles = array_map(function ($file) use ($temporaryDirectory) {
-				return $temporaryDirectory . DIRECTORY_SEPARATOR . $file;
-			}, $modifiedFiles);
-			$sourceBefore = $sourceFilter->filter($sourceBefore, $temporaryModifiedFiles);
-			$this->scanFiles($beforeScanner, $sourceBefore, $output);
-
-			$sourceAfter = $finder->findFromString($targetDirectory, $includeAfter, $excludeAfter);
-			$sourceAfterMatchedCount = count($sourceAfter);
-			$sourceAfter = $sourceFilter->filter($sourceAfter, $modifiedFiles);
-			$this->scanFiles($afterScanner, $sourceAfter, $output);
-
-			$this->removeDirectory($temporaryDirectory);
-			$temporaryDirectory = null;
 		} else {
 			$commitAfterHash = $commitResolver->resolve($repository, $commitAfter);
 			$modifiedFiles = $repository->getModifiedFiles($commitBeforeHash, $commitAfterHash);
@@ -182,28 +181,5 @@ class CompareCommand extends BaseCommand {
 		return array_values(array_filter($files, function ($file) {
 			return is_string($file) && substr($file, -4) === '.php';
 		}));
-	}
-
-	/**
-	 * @param string $directory
-	 * @return void
-	 */
-	private function removeDirectory($directory)
-	{
-		if (!is_dir($directory)) {
-			return;
-		}
-		$iterator = new \RecursiveIteratorIterator(
-			new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
-			\RecursiveIteratorIterator::CHILD_FIRST
-		);
-		foreach ($iterator as $item) {
-			if ($item->isDir() && !$item->isLink()) {
-				rmdir($item->getPathname());
-			} else {
-				unlink($item->getPathname());
-			}
-		}
-		rmdir($directory);
 	}
 }

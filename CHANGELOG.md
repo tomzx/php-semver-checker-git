@@ -13,6 +13,7 @@ This project follows [Semantic Versioning 2.0.0](http://semver.org/).
 ### Changed
 * Optimized `history` with batched Git object extraction, garbage collection between pairs, and optional parallel workers
 * Bumped `tomzx/php-semver-checker` to ^0.20.0
+* Removed unused legacy repository class, shared temporary directory cleanup, and updated README links
 
 ## <a name="v0.11.0"></a>v0.11.0 (2026-12-26)
 [Full Changelog](https://github.com/tomzx/php-semver-checker-git/compare/v0.10.0...v0.11.0)

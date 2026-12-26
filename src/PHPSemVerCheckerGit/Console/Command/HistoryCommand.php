@@ -10,6 +10,7 @@ use PHPSemVerChecker\Scanner\Scanner;
 use PHPSemVerCheckerGit\Filter\SourceFilter;
 use PHPSemVerCheckerGit\Repository\WorkingTreeChanges;
 use PHPSemVerCheckerGit\SemanticVersioning\VersionSuggester;
+use PHPSemVerCheckerGit\TemporaryDirectory;
 use RuntimeException;
 use Symfony\Component\Console\Helper\Table;
 use Symfony\Component\Console\Input\InputInterface;
@@ -140,7 +141,8 @@ class HistoryCommand extends BaseCommand
 	 */
 	private function analyzeTagPairsInParallel(Repository $repository, array $tags, $jobs, $includeBefore, $excludeBefore, $includeAfter, $excludeAfter)
 	{
-		$resultDirectory = $this->createTemporaryDirectory();
+		$resultDirectory = new TemporaryDirectory();
+		$resultDirectoryPath = $resultDirectory->getPath();
 		$totalPairs = count($tags) - 1;
 		$running = 0;
 		$nextPair = 1;
@@ -163,10 +165,10 @@ class HistoryCommand extends BaseCommand
 								$includeAfter,
 								$excludeAfter
 							);
-							file_put_contents($resultDirectory.'/'.$pair.'.json', json_encode($row));
+							file_put_contents($resultDirectoryPath.'/'.$pair.'.json', json_encode($row));
 							exit(0);
 						} catch (\Throwable $e) {
-							file_put_contents($resultDirectory.'/'.$pair.'.error', $e->getMessage());
+							file_put_contents($resultDirectoryPath.'/'.$pair.'.error', $e->getMessage());
 							exit(1);
 						}
 					}
@@ -183,11 +185,11 @@ class HistoryCommand extends BaseCommand
 
 			$rows = [];
 			for ($pair = 1; $pair <= $totalPairs; $pair++) {
-				$errorFile = $resultDirectory.'/'.$pair.'.error';
+				$errorFile = $resultDirectoryPath.'/'.$pair.'.error';
 				if (is_file($errorFile)) {
 					throw new RuntimeException(sprintf('Tag pair %d analysis failed: %s', $pair, file_get_contents($errorFile)));
 				}
-				$resultFile = $resultDirectory.'/'.$pair.'.json';
+				$resultFile = $resultDirectoryPath.'/'.$pair.'.json';
 				if (!is_file($resultFile)) {
 					throw new RuntimeException(sprintf('Tag pair %d analysis returned no result.', $pair));
 				}
@@ -195,7 +197,7 @@ class HistoryCommand extends BaseCommand
 			}
 			return $rows;
 		} finally {
-			$this->removeDirectory($resultDirectory);
+			$resultDirectory->remove();
 		}
 	}
 
@@ -229,28 +231,30 @@ class HistoryCommand extends BaseCommand
 			}
 		));
 
-		$beforeDirectory = $this->createTemporaryDirectory();
-		$afterDirectory = $this->createTemporaryDirectory();
+		$beforeDirectory = new TemporaryDirectory();
+		$afterDirectory = new TemporaryDirectory();
+		$beforePath = $beforeDirectory->getPath();
+		$afterPath = $afterDirectory->getPath();
 		try {
-			$changes->exportFilesFromCommit($initialTag, $modifiedFiles, $beforeDirectory);
-			$changes->exportFilesFromCommit($finalTag, $modifiedFiles, $afterDirectory);
+			$changes->exportFilesFromCommit($initialTag, $modifiedFiles, $beforePath);
+			$changes->exportFilesFromCommit($finalTag, $modifiedFiles, $afterPath);
 
 			$beforeScanner = new Scanner();
-			$beforeFiles = $finder->findFromString($beforeDirectory, $includeBefore, $excludeBefore);
-			$beforeFiles = $sourceFilter->filter($beforeFiles, $this->prefixFiles($modifiedFiles, $beforeDirectory));
+			$beforeFiles = $finder->findFromString($beforePath, $includeBefore, $excludeBefore);
+			$beforeFiles = $sourceFilter->filter($beforeFiles, $this->prefixFiles($modifiedFiles, $beforePath));
 			foreach ($beforeFiles as $file) {
 				$beforeScanner->scan($file);
 			}
 
 			$afterScanner = new Scanner();
-			$afterFiles = $finder->findFromString($afterDirectory, $includeAfter, $excludeAfter);
-			$afterFiles = $sourceFilter->filter($afterFiles, $this->prefixFiles($modifiedFiles, $afterDirectory));
+			$afterFiles = $finder->findFromString($afterPath, $includeAfter, $excludeAfter);
+			$afterFiles = $sourceFilter->filter($afterFiles, $this->prefixFiles($modifiedFiles, $afterPath));
 			foreach ($afterFiles as $file) {
 				$afterScanner->scan($file);
 			}
 		} finally {
-			$this->removeDirectory($beforeDirectory);
-			$this->removeDirectory($afterDirectory);
+			$beforeDirectory->remove();
+			$afterDirectory->remove();
 		}
 
 		$analyzer = new Analyzer();
@@ -302,40 +306,5 @@ class HistoryCommand extends BaseCommand
 		return array_map(function ($file) use ($directory) {
 			return $directory . DIRECTORY_SEPARATOR . $file;
 		}, $files);
-	}
-
-	/**
-	 * @return string
-	 */
-	private function createTemporaryDirectory()
-	{
-		$directory = sys_get_temp_dir().'/php-semver-checker-git-'.bin2hex(random_bytes(8));
-		if (!mkdir($directory, 0777, true) && !is_dir($directory)) {
-			throw new RuntimeException('Could not create temporary directory: ' . $directory);
-		}
-		return $directory;
-	}
-
-	/**
-	 * @param string $directory
-	 * @return void
-	 */
-	private function removeDirectory($directory)
-	{
-		if (!is_dir($directory)) {
-			return;
-		}
-		$iterator = new \RecursiveIteratorIterator(
-			new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
-			\RecursiveIteratorIterator::CHILD_FIRST
-		);
-		foreach ($iterator as $item) {
-			if ($item->isDir() && !$item->isLink()) {
-				rmdir($item->getPathname());
-			} else {
-				unlink($item->getPathname());
-			}
-		}
-		rmdir($directory);
 	}
 }

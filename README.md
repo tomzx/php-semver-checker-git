@@ -3,7 +3,7 @@
 [![License](https://poser.pugx.org/tomzx/php-semver-checker-git/license.svg)](https://packagist.org/packages/tomzx/php-semver-checker-git)
 [![Latest Stable Version](https://poser.pugx.org/tomzx/php-semver-checker-git/v/stable.svg)](https://packagist.org/packages/tomzx/php-semver-checker-git)
 [![Latest Unstable Version](https://poser.pugx.org/tomzx/php-semver-checker-git/v/unstable.svg)](https://packagist.org/packages/tomzx/php-semver-checker-git)
-[![Build Status](https://img.shields.io/github/workflow/status/tomzx/php-semver-checker-git/Continuous%20integration.svg)](https://github.com/tomzx/php-semver-checker-git/actions?query=workflow%3A%22Continuous+integration%22)
+[![Build Status](https://img.shields.io/github/actions/workflow/status/tomzx/php-semver-checker-git/ci.yml?branch=master)](https://github.com/tomzx/php-semver-checker-git/actions/workflows/ci.yml)
 [![Code Coverage](https://img.shields.io/codecov/c/github/tomzx/php-semver-checker-git)](https://app.codecov.io/gh/tomzx/php-semver-checker-git/)
 [![Total Downloads](https://img.shields.io/packagist/dt/tomzx/php-semver-checker-git.svg)](https://packagist.org/packages/tomzx/php-semver-checker-git)
 
@@ -17,17 +17,17 @@ The command line utility will use an existing `git` repository to compare to cha
 
 As this is still an alpha package, it is not suggested to include `php-semver-checker-git` directly in your composer.json. There are however a couple ways to use the tool:
 
-1. **Preferred method** Download the [latest .phar build](https://psvcg.coreteks.org/php-semver-checker-git.phar). Note that the .phar build is generally less bleeding edge than the following methods.
+1. **Preferred method** Download the [latest .phar build](https://github.com/tomzx/php-semver-checker-git/releases/latest/download/php-semver-checker-git.phar). Note that the .phar build is generally less bleeding edge than the following methods.
 2. `php composer.phar create-project tomzx/php-semver-checker-git --stability=dev` will clone to a new php-semver-checker-git folder in your current working directory
 3. `git clone https://github.com/tomzx/php-semver-checker-git.git` and `php composer.phar install` in the newly cloned directory.
 
 See the example section for examples of how to use the tool.
 
 ### Building `php-semver-checker-git.phar`
-First, make sure you have [box](https://github.com/box-project/box2) installed. Then, in the base directory, you can run the following command which will generate the `php-semver-checker-git.phar` file.
+First, make sure you have [box](https://github.com/box-project/box) installed. Then, in the base directory, you can run the following command which will generate the `php-semver-checker-git.phar` file.
 
 ```bash
-box build
+box compile
 ```
 
 ### Using `php-semver-checker-git` with `GitHub actions`
@@ -61,7 +61,7 @@ jobs:
 
     - name: Evaluate semantic versioning
       run: |
-        wget https://psvcg.coreteks.org/php-semver-checker-git.phar
+        wget https://github.com/tomzx/php-semver-checker-git/releases/latest/download/php-semver-checker-git.phar
         php php-semver-checker-git.phar suggest -vvv --include-before=src --include-after=src --details --allow-detached
 ```
 
@@ -82,7 +82,7 @@ Before:
 
     - name: Evaluate semantic versioning
       run: |
-        wget https://psvcg.coreteks.org/php-semver-checker-git.phar
+        wget https://github.com/tomzx/php-semver-checker-git/releases/latest/download/php-semver-checker-git.phar
         php php-semver-checker-git.phar suggest -vvv --include-before=src --include-after=src --details --allow-detached
 ```
 
@@ -92,7 +92,7 @@ After:
 
     - name: Evaluate semantic versioning
       run: |
-        wget https://psvcg.coreteks.org/php-semver-checker-git.phar
+        wget https://github.com/tomzx/php-semver-checker-git/releases/latest/download/php-semver-checker-git.phar
         php php-semver-checker-git.phar suggest -vvv
 ```
 
