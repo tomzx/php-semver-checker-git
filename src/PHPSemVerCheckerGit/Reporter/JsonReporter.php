@@ -34,7 +34,7 @@ class JsonReporter
 	 * @param string                               $afterHash
 	 * @param \PHPSemVerChecker\Wrapper\Filesystem $filesystem
 	 */
-	public function __construct(Report $report, $path, $beforeHash, $afterHash, Filesystem $filesystem = null)
+	public function __construct(Report $report, $path, $beforeHash, $afterHash, ?Filesystem $filesystem = null)
 	{
 		$this->report = $report;
 		$this->path = $path;

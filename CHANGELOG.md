@@ -3,6 +3,21 @@
 This project follows [Semantic Versioning 2.0.0](http://semver.org/).
 
 ## <a name="unreleased"></a>Unreleased
+### Added
+* Support for PHP 8.2, 8.3, 8.4, 8.5 and 8.6
+* Build .phar with GitHub Actions
+
+### Changed
+* Bumped minimum PHP version to ^8.2 to follow currently supported PHP versions
+* Bumped `tomzx/php-semver-checker` to ^0.18.0
+* Bumped `symfony/console` to ^6.0 || ^7.0
+* Bumped `nikic/php-parser` to ^5.9 to support PHP 8.6
+* Updated CI workflow to the latest GitHub Actions versions
+* Automated the release process with `scripts/release.php` and changelog-derived GitHub release notes
+
+### Fixed
+* Updated `symfony/yaml` to a patched version for CVE-2026-123792
+* Use explicit nullable parameter types to avoid PHP 8.4+ deprecation notices
 
 ## <a name="v0.8.1"></a>v0.8.1 (2021-12-30)
 [Full Changelog](https://github.com/tomzx/php-semver-checker-git/compare/v0.8.0...v0.8.1)

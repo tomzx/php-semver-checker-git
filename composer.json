@@ -27,10 +27,12 @@
 		}
 	],
 	"require": {
-		"php": ">=7.3",
+		"php": "^8.2",
 		"klaussilveira/gitter": "dev-php-semver-checker",
-		"symfony/console": "^4.4|^5.1",
-		"tomzx/php-semver-checker": "^0.15.1",
+		"nikic/php-parser": "^5.9",
+		"symfony/console": "^6.0 || ^7.0",
+		"symfony/yaml": "^6.4.50 || ^7.4.23",
+		"tomzx/php-semver-checker": "^0.18.0",
 		"vierbergenlars/php-semver": "^3.0.2"
 	},
 	"require-dev": {
@@ -52,7 +54,7 @@
 	},
 	"config": {
 		"platform": {
-			"php": "7.3.0"
+			"php": "8.2.0"
 		}
 	},
 	"extra": {

@@ -46,7 +46,7 @@ jobs:
     
     steps:
     - name: Checkout code
-      uses: actions/checkout@v2
+      uses: actions/checkout@v7
       with:
         fetch-depth: 0
 
@@ -120,6 +120,18 @@ php bin/php-semver-checker-git suggest --allow-detached --include-before=src --i
 ```
 
 Note: `--tag` supports any semantic versioning constraint such as `<`, `<=`, `>=`, '>', `~x.y.z`, `^x.y.z` `x.y.*`.
+
+### Releasing
+
+Run the release script from a clean `master` branch that matches `origin/master`:
+
+```sh
+php scripts/release.php 0.9.0
+```
+
+The script runs the test suite, moves the `Unreleased` changelog entries into a dated `vX.Y.Z` section, commits and tags the release, pushes the commit and tag, and bumps the Composer `dev-master` branch alias. Pushing the tag triggers CI to build and publish the PHAR and create the GitHub release using that changelog section as its notes.
+
+Use `--dry-run` to preview the release or `--no-push` to prepare the commits and tag locally.
 
 ## License
 

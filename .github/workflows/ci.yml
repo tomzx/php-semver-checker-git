@@ -8,14 +8,14 @@ jobs:
     strategy:
         fail-fast: true
         matrix:
-            php: [7.3, 7.4, 8.0, 8.1]
+            php: [8.2, 8.3, 8.4, 8.5, 8.6]
             stability: [prefer-lowest, prefer-stable]
 
     name: PHP ${{ matrix.php }} - ${{ matrix.stability }}
 
     steps:
     - name: Checkout code
-      uses: actions/checkout@v3
+      uses: actions/checkout@v7
       with:
         fetch-depth: 0
 
@@ -27,7 +27,7 @@ jobs:
           coverage: xdebug
 
     - name: Install dependencies
-      uses: nick-invision/retry@v2
+      uses: nick-fields/retry@v4
       env:
           COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ secrets.COMPOSER_GITHUB_TOKEN }}"}}'
       with:
@@ -42,7 +42,59 @@ jobs:
       run: php vendor/bin/phpunit
 
     - name: Submit code coverage
-      uses: codecov/codecov-action@v3
+      uses: codecov/codecov-action@v7
 
     - name: Evaluate semantic versioning
       run: php bin/php-semver-checker-git suggest --allow-detached -vvv --details --include-before=src --include-after=src
+
+  phar:
+    runs-on: ubuntu-latest
+    name: Build PHAR
+    if: startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: write
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+          php-version: 8.4
+          tools: composer:v2
+
+    - name: Extract release notes
+      env:
+          TAG_NAME: ${{ github.ref_name }}
+      run: php scripts/extract-release-notes.php "$TAG_NAME" > release-notes.md
+
+    - name: Install dependencies
+      run: composer install --prefer-dist --no-interaction --no-progress
+
+    - name: Install Box
+      run: |
+        wget https://github.com/box-project/box/releases/latest/download/box.phar
+        chmod +x box.phar
+        sudo mv box.phar /usr/local/bin/box
+
+    - name: Build PHAR
+      run: box compile
+
+    - name: Upload PHAR artifact
+      uses: actions/upload-artifact@v7
+      with:
+        name: php-semver-checker-git-phar
+        path: php-semver-checker-git.phar
+
+    - name: Create Release
+      uses: softprops/action-gh-release@v3
+      with:
+        name: ${{ github.ref_name }}
+        body_path: release-notes.md
+        prerelease: ${{ startsWith(github.ref_name, 'v0.') }}
+        files: php-semver-checker-git.phar
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
