@@ -73,7 +73,7 @@ class SourceFileProcessor
     public function processFileList($commitIdentifier, $include, $exclude)
     {
         $scanner = new Scanner();
-        $this->repository->checkout($commitIdentifier . ' --');
+        $this->repository->checkout($commitIdentifier);
         $unfiltered = $this->finder->findFromString($this->directory, $include, $exclude);
         $source = $this->filter->filter($unfiltered, $this->modifiedFiles);
         $this->scanFileList($scanner, $source);

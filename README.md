@@ -121,6 +121,14 @@ php bin/php-semver-checker-git suggest --allow-detached --include-before=src --i
 
 Note: `--tag` supports any semantic versioning constraint such as `<`, `<=`, `>=`, '>', `~x.y.z`, `^x.y.z` `x.y.*`.
 
+### Output only the suggested semantic version
+
+```bash
+php bin/php-semver-checker-git suggest --only-version --allow-detached --include-before=src --include-after=src
+```
+
+This prints only the suggested version on stdout, with no progress or summary output. Set `only-version: true` in `php-semver-checker-git.yml` to make this the default behavior.
+
 ### Releasing
 
 Run the release script from a clean `master` branch that matches `origin/master`:

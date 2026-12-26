@@ -10,10 +10,13 @@ use PHPSemVerChecker\Report\Report;
 use PHPSemVerChecker\Reporter\Reporter;
 use PHPSemVerChecker\SemanticVersioning\Level;
 use PHPSemVerCheckerGit\Filter\SourceFilter;
+use PHPSemVerCheckerGit\Repository\CommitResolver;
 use PHPSemVerCheckerGit\SourceFileProcessor;
 use RuntimeException;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Output\ConsoleOutputInterface;
+use Symfony\Component\Console\Output\NullOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 use vierbergenlars\SemVer\expression as SemanticExpression;
 use vierbergenlars\SemVer\SemVerException as SemanticVersionException;
@@ -35,6 +38,7 @@ class SuggestCommand extends BaseCommand
 			new InputOption('against', 'a', InputOption::VALUE_REQUIRED, 'What to test against the tag (HEAD by default)'),
 			new InputOption('allow-detached', 'd', InputOption::VALUE_NONE, 'Allow suggest to start from a detached HEAD'),
 			new InputOption('details', null, InputOption::VALUE_NONE, 'Report the changes on which the suggestion is based'),
+			new InputOption('only-version', null, InputOption::VALUE_NONE, 'Output only the suggested semantic version'),
 			new InputOption('config', null, InputOption::VALUE_REQUIRED, 'A configuration file to configure php-semver-checker-git'),
 		]);
 	}
@@ -60,54 +64,67 @@ class SuggestCommand extends BaseCommand
 
 		$targetDirectory = getcwd();
 		$against = $this->config->get('against') ?: 'HEAD';
+		$onlyVersion = (bool)$this->config->get('only-version');
+		$errorOutput = $onlyVersion && $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output;
 
 		$repository = $this->getRepository($targetDirectory);
 
 		$tag = $this->getInitialTag($repository);
 
 		if ($tag === null) {
-			$output->writeln('<error>No tags to suggest against</error>');
+			$errorOutput->writeln('<error>No tags to suggest against</error>');
 			return 1;
 		}
 
-		$output->writeln('<info>Testing ' . $against . ' against tag: ' . $tag . '</info>');
+		if ( ! $this->config->get('allow-detached') && ! $repository->getCurrentBranch()) {
+			$errorOutput->writeln('<error>You are on a detached HEAD, aborting.</error>');
+			$errorOutput->writeln('<info>If you still wish to run against a detached HEAD, use --allow-detached.</info>');
+			return -1;
+		}
+
+		$commitResolver = new CommitResolver();
+		$tagHash = $commitResolver->resolve($repository, $tag);
+		$againstHash = $commitResolver->resolve($repository, $against);
+
+		$initialBranch = $repository->getCurrentBranch();
+		$initialHead = trim($repository->getClient()->run($repository, 'rev-parse --verify HEAD'));
+
+		if ( ! $onlyVersion) {
+			$output->writeln('<info>Testing ' . $against . ' against tag: ' . $tag . '</info>');
+		}
 
 		$sourceFileProcessor = new SourceFileProcessor(
 			new SourceFilter(),
 			$repository,
-			$output,
+			$onlyVersion ? new NullOutput() : $output,
 			new Finder(),
 			$targetDirectory,
-			$repository->getModifiedFiles($tag, $against)
+			$repository->getModifiedFiles($tagHash, $againstHash)
 		);
 
-		$initialBranch = $repository->getCurrentBranch();
-
-		if ( ! $this->config->get('allow-detached') && ! $initialBranch) {
-			$output->writeln('<error>You are on a detached HEAD, aborting.</error>');
-			$output->writeln('<info>If you still wish to run against a detached HEAD, use --allow-detached.</info>');
-			return -1;
-		}
 		$after = $sourceFileProcessor->processFileList(
-			$against,
+			$againstHash,
 			$this->config->get('include-after'),
 			$this->config->get('exclude-after')
 		);
 		$before = $sourceFileProcessor->processFileList(
-			$tag,
+			$tagHash,
 			$this->config->get('include-before'),
 			$this->config->get('exclude-before')
 		);
 		// Reset repository to initial branch
-		if ($initialBranch) {
-			$repository->checkout($initialBranch);
-		}
+		$repository->checkout($initialBranch ?: $initialHead);
 
 		$analyzer = new Analyzer();
 		$report = $analyzer->analyze($before->getScanner()->getRegistry(), $after->getScanner()->getRegistry());
 
 		$tag = new SemanticVersion($tag);
 		$newTag = $this->getNextTag($report, $tag);
+
+		if ($onlyVersion) {
+			$output->writeln($newTag->getVersion());
+			return 0;
+		}
 
 		$output->write(
 			[

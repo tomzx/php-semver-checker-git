@@ -8,6 +8,7 @@ use PHPSemVerChecker\Finder\Finder;
 use PHPSemVerChecker\Reporter\Reporter;
 use PHPSemVerChecker\Scanner\Scanner;
 use PHPSemVerCheckerGit\Filter\SourceFilter;
+use PHPSemVerCheckerGit\Repository\CommitResolver;
 use PHPSemVerCheckerGit\Reporter\JsonReporter;
 use Symfony\Component\Console\Helper\ProgressBar;
 use Symfony\Component\Console\Input\InputArgument;
@@ -56,14 +57,19 @@ class CompareCommand extends BaseCommand {
 
 		$repository = $client->getRepository($targetDirectory);
 
-		$modifiedFiles = $repository->getModifiedFiles($commitBefore, $commitAfter);
+		$commitResolver = new CommitResolver();
+		$commitBeforeHash = $commitResolver->resolve($repository, $commitBefore);
+		$commitAfterHash = $commitResolver->resolve($repository, $commitAfter);
+
+		$modifiedFiles = $repository->getModifiedFiles($commitBeforeHash, $commitAfterHash);
 		$modifiedFiles = array_filter($modifiedFiles, function ($modifiedFile) {
 			return substr($modifiedFile, -4) === '.php';
 		});
 
 		$initialBranch = $repository->getCurrentBranch();
+		$initialHead = trim($repository->getClient()->run($repository, 'rev-parse --verify HEAD'));
 
-		$repository->checkout($commitBefore . ' --');
+		$repository->checkout($commitBeforeHash);
 
 		$sourceBefore = $finder->findFromString($targetDirectory, $includeBefore, $excludeBefore);
 		$sourceBeforeMatchedCount = count($sourceBefore);
@@ -76,7 +82,7 @@ class CompareCommand extends BaseCommand {
 
 		$progress->clear();
 
-		$repository->checkout($commitAfter . ' --');
+		$repository->checkout($commitAfterHash);
 
 		$sourceAfter = $finder->findFromString($targetDirectory, $includeAfter, $excludeAfter);
 		$sourceAfterMatchedCount = count($sourceAfter);
@@ -89,9 +95,7 @@ class CompareCommand extends BaseCommand {
 
 		$progress->clear();
 
-		if ($initialBranch) {
-			$repository->checkout($initialBranch);
-		}
+		$repository->checkout($initialBranch ?: $initialHead);
 
 		$progress->clear();
 
@@ -107,8 +111,6 @@ class CompareCommand extends BaseCommand {
 
 		$toJson = $this->config->get('to-json');
 		if ($toJson) {
-			$commitBeforeHash = $repository->getCommit($commitBefore)->getHash();
-			$commitAfterHash = $repository->getCommit($commitAfter)->getHash();
 			$jsonReporter = new JsonReporter($report, $toJson, $commitBeforeHash, $commitAfterHash);
 			$jsonReporter->output();
 		}
