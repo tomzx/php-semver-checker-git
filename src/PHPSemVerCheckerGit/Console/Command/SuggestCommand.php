@@ -98,27 +98,30 @@ class SuggestCommand extends BaseCommand
 			$output->writeln('<info>Testing ' . $against . ' against tag: ' . $compareTag . '</info>');
 		}
 
-		$sourceFileProcessor = new SourceFileProcessor(
-			new SourceFilter(),
-			$repository,
-			$onlyVersion ? new NullOutput() : $output,
-			new Finder(),
-			$targetDirectory,
-			$repository->getModifiedFiles($compareTagHash, $againstHash)
-		);
+		try {
+			$sourceFileProcessor = new SourceFileProcessor(
+				new SourceFilter(),
+				$repository,
+				$onlyVersion ? new NullOutput() : $output,
+				new Finder(),
+				$targetDirectory,
+				$repository->getModifiedFiles($compareTagHash, $againstHash)
+			);
 
-		$after = $sourceFileProcessor->processFileList(
-			$againstHash,
-			$this->config->get('include-after'),
-			$this->config->get('exclude-after')
-		);
-		$before = $sourceFileProcessor->processFileList(
-			$compareTagHash,
-			$this->config->get('include-before'),
-			$this->config->get('exclude-before')
-		);
-		// Reset repository to initial branch
-		$repository->checkout($initialBranch ?: $initialHead);
+			$after = $sourceFileProcessor->processFileList(
+				$againstHash,
+				$this->config->get('include-after'),
+				$this->config->get('exclude-after')
+			);
+			$before = $sourceFileProcessor->processFileList(
+				$compareTagHash,
+				$this->config->get('include-before'),
+				$this->config->get('exclude-before')
+			);
+		} finally {
+			// Reset repository to initial branch
+			$repository->checkout($initialBranch ?: $initialHead);
+		}
 
 		$analyzer = new Analyzer();
 		$report = $analyzer->analyze($before->getScanner()->getRegistry(), $after->getScanner()->getRegistry());

@@ -188,6 +188,8 @@ php scripts/release.php 0.9.0
 
 The script runs the test suite, moves the `Unreleased` changelog entries into a dated `vX.Y.Z` section, commits and tags the release, pushes the commit and tag, and bumps the Composer `dev-master` branch alias. Pushing the tag triggers CI to build and publish the PHAR and create the GitHub release using that changelog section as its notes.
 
+CI builds the PHAR and runs `scripts/smoke-test-phar.php` against a temporary fixture repository on every push; artifacts and GitHub releases are only published for tags.
+
 Use `--dry-run` to preview the release or `--no-push` to prepare the commits and tag locally.
 
 ## License

@@ -123,4 +123,31 @@ MD;
 
 		Changelog::extractReleaseNotes(self::CHANGELOG."\n", 'v0.9.0');
 	}
+
+	public function testExtractReleaseNotesSupportsPlainHeadingsAndCrlf()
+	{
+		$changelog = "# Changelog\r\n\r\n## v1.0.0 (2026-01-02)\r\n### Fixed\r\n* First fix\r\n\r\n## v0.9.0 (2025-12-01)\r\n### Added\r\n* Old feature\r\n";
+
+		$this->assertSame("### Fixed\n* First fix", Changelog::extractReleaseNotes($changelog, 'v1.0.0'));
+	}
+
+	public function testExtractReleaseNotesRejectsEmptySection()
+	{
+		$changelog = "# Changelog\n\n## v1.0.0 (2026-01-02)\n\n## v0.9.0 (2025-12-01)\n### Added\n* Old feature\n";
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('Changelog section for v1.0.0 is empty.');
+
+		Changelog::extractReleaseNotes($changelog, 'v1.0.0');
+	}
+
+	public function testPrepareReleaseRejectsMissingUnreleasedSection()
+	{
+		$changelog = "# Changelog\n\n## <a name=\"v0.8.0\"></a>v0.8.0 (2020-12-17)\n### Changed\n* Previous change\n";
+
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('Could not find the Unreleased changelog section.');
+
+		Changelog::prepareRelease($changelog, 'v0.9.0', 'v0.8.0', '2026-12-26', 'https://github.com/tomzx/php-semver-checker-git');
+	}
 }

@@ -43,7 +43,7 @@
 	},
 	"autoload-dev": {
 		"psr-4": {
-			"PHPSemVerCheckerGit\\Tests\\": "tests/PHPSemVerCheckerGit"
+			"PHPSemVerCheckerGit\\Tests\\": "tests"
 		}
 	},
 	"config": {

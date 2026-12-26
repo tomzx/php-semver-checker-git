@@ -109,19 +109,21 @@ class CompareCommand extends BaseCommand {
 			$initialBranch = $repository->getCurrentBranch();
 			$initialHead = $repository->revParse('HEAD');
 
-			$repository->checkout($commitBeforeHash);
-			$sourceBefore = $finder->findFromString($targetDirectory, $includeBefore, $excludeBefore);
-			$sourceBeforeMatchedCount = count($sourceBefore);
-			$sourceBefore = $sourceFilter->filter($sourceBefore, $modifiedFiles);
-			$this->scanFiles($beforeScanner, $sourceBefore, $output);
+			try {
+				$repository->checkout($commitBeforeHash);
+				$sourceBefore = $finder->findFromString($targetDirectory, $includeBefore, $excludeBefore);
+				$sourceBeforeMatchedCount = count($sourceBefore);
+				$sourceBefore = $sourceFilter->filter($sourceBefore, $modifiedFiles);
+				$this->scanFiles($beforeScanner, $sourceBefore, $output);
 
-			$repository->checkout($commitAfterHash);
-			$sourceAfter = $finder->findFromString($targetDirectory, $includeAfter, $excludeAfter);
-			$sourceAfterMatchedCount = count($sourceAfter);
-			$sourceAfter = $sourceFilter->filter($sourceAfter, $modifiedFiles);
-			$this->scanFiles($afterScanner, $sourceAfter, $output);
-
-			$repository->checkout($initialBranch ?: $initialHead);
+				$repository->checkout($commitAfterHash);
+				$sourceAfter = $finder->findFromString($targetDirectory, $includeAfter, $excludeAfter);
+				$sourceAfterMatchedCount = count($sourceAfter);
+				$sourceAfter = $sourceFilter->filter($sourceAfter, $modifiedFiles);
+				$this->scanFiles($afterScanner, $sourceAfter, $output);
+			} finally {
+				$repository->checkout($initialBranch ?: $initialHead);
+			}
 		}
 
 		$registryBefore = $beforeScanner->getRegistry();

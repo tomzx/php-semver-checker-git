@@ -50,8 +50,7 @@ jobs:
 
   phar:
     runs-on: ubuntu-latest
-    name: Build PHAR
-    if: startsWith(github.ref, 'refs/tags/')
+    name: Build and smoke-test PHAR
     permissions:
       contents: write
 
@@ -68,12 +67,13 @@ jobs:
           tools: composer:v2
 
     - name: Extract release notes
+      if: startsWith(github.ref, 'refs/tags/')
       env:
           TAG_NAME: ${{ github.ref_name }}
       run: php scripts/extract-release-notes.php "$TAG_NAME" > release-notes.md
 
     - name: Install dependencies
-      run: composer install --prefer-dist --no-interaction --no-progress
+      run: composer install --no-dev --prefer-dist --no-interaction --no-progress
 
     - name: Install Box
       run: |
@@ -88,14 +88,17 @@ jobs:
       run: |
         php php-semver-checker-git.phar --version
         php php-semver-checker-git.phar list --no-ansi
+        php scripts/smoke-test-phar.php php-semver-checker-git.phar
 
     - name: Upload PHAR artifact
+      if: startsWith(github.ref, 'refs/tags/')
       uses: actions/upload-artifact@v7
       with:
         name: php-semver-checker-git-phar
         path: php-semver-checker-git.phar
 
     - name: Create Release
+      if: startsWith(github.ref, 'refs/tags/')
       uses: softprops/action-gh-release@v3
       with:
         name: ${{ github.ref_name }}

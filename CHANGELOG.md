@@ -3,6 +3,18 @@
 This project follows [Semantic Versioning 2.0.0](http://semver.org/).
 
 ## <a name="unreleased"></a>Unreleased
+### Added
+* Fixture-repository PHAR smoke test covering `compare`, GitHub annotations, `suggest`, `history`, `--version` and `list`
+* Unit and integration coverage for Git repository operations, working tree changes, source filtering, reporters, semantic versions, CLI error paths and release automation
+
+### Changed
+* CI builds and smoke-tests the PHAR on every push, while uploading artifacts and creating releases only for tags
+* Build the PHAR with production dependencies only
+* Corrected test namespace autoloading to map `PHPSemVerCheckerGit\Tests\` to `tests`
+
+### Fixed
+* Restore the original branch when `compare` or `suggest` fails during a scan
+* Include deleted paths when Git detects renames in `compare --uncommitted`
 
 ## <a name="v0.12.0"></a>v0.12.0 (2026-12-26)
 [Full Changelog](https://github.com/tomzx/php-semver-checker-git/compare/v0.11.0...v0.12.0)

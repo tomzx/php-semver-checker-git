@@ -66,4 +66,49 @@ class ReleaseTest extends TestCase
 
 		$this->assertStringContainsString('"content-hash": "'.$expectedHash.'"', $updatedLock);
 	}
+
+	public function testCurrentBranchAlias()
+	{
+		$composerJson = file_get_contents(__DIR__.'/../../composer.json');
+		$this->assertIsString($composerJson);
+
+		$this->assertMatchesRegularExpression('/^\d+\.\d+-dev$/', Release::currentBranchAlias($composerJson));
+	}
+
+	public function testCurrentBranchAliasRejectsMissingAlias()
+	{
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('Could not find extra.branch-alias.dev-master in composer.json.');
+
+		Release::currentBranchAlias('{"name":"tomzx/php-semver-checker-git"}');
+	}
+
+	public function testNextBranchAliasRejectsInvalidInputs()
+	{
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('Unexpected branch alias format: invalid.');
+
+		Release::nextBranchAlias('v0.9.0', 'invalid');
+	}
+
+	public function testUpdateComposerBranchAliasRejectsMissingAlias()
+	{
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('Could not update extra.branch-alias.dev-master in composer.json.');
+
+		Release::updateComposerBranchAlias('{"name":"tomzx/php-semver-checker-git"}', '0.10-dev');
+	}
+
+	public function testUpdateLockContentHashRejectsMissingHash()
+	{
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessage('Could not update content-hash in composer.lock.');
+
+		Release::updateLockContentHash('{"packages":[]}', '{"name":"tomzx/php-semver-checker-git"}');
+	}
+
+	public function testNormalizeVersionTrimsInput()
+	{
+		$this->assertSame('v0.9.0', Release::normalizeVersion(' v0.9.0 '));
+	}
 }

@@ -25,7 +25,7 @@ class WorkingTreeChanges
 	 */
 	public function getChangedFiles($beforeCommit)
 	{
-		$diff = $this->runGit(['diff', '--name-only', '-z', $beforeCommit])->getOutput();
+		$diff = $this->runGit(['diff', '--name-only', '--no-renames', '-z', $beforeCommit])->getOutput();
 		$untracked = $this->runGit(['ls-files', '--others', '--exclude-standard', '-z'])->getOutput();
 		$files = array_merge($this->splitNull($diff), $this->splitNull($untracked));
 		$files = array_values(array_unique($files));
