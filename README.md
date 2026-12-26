@@ -105,6 +105,14 @@ After:
 php bin/php-semver-checker-git compare v1.6.4 v2.0.0 --include-before=src --include-after=src
 ```
 
+### Compare uncommitted changes against HEAD
+
+```bash
+php bin/php-semver-checker-git compare --uncommitted --include-before=src --include-after=src
+```
+
+This compares HEAD against the current working tree, including staged, unstaged and untracked PHP files. It does not change or reset your working tree. Pass a revision before `--uncommitted` to compare against something other than HEAD.
+
 ### Compare HEAD against your latest semantic version tag
 
 ```bash
@@ -130,6 +138,37 @@ php bin/php-semver-checker-git suggest --only-version --allow-detached --include
 ```
 
 This prints only the suggested version on stdout, with no progress or summary output. Set `only-version: true` in `php-semver-checker-git.yml` to make this the default behavior.
+
+### Output GitHub annotations
+
+```bash
+php bin/php-semver-checker-git compare v1.6.4 v2.0.0 --include-before=src --include-after=src --to-github-annotations=annotations.json
+```
+
+The file is a JSON array in the format consumed by [`yuzutech/annotations-action`](https://github.com/yuzutech/annotations-action). MAJOR changes are `failure`, MINOR changes are `warning`, and PATCH changes are `notice`. File paths are relative to the repository root.
+
+To publish annotations on a pull request, generate the file and pass it to the action:
+
+```yaml
+permissions:
+  contents: read
+  checks: write
+
+steps:
+  - uses: actions/checkout@v7
+    with:
+      fetch-depth: 0
+
+  - name: Generate annotations
+    run: php bin/php-semver-checker-git compare ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }} --include-before=src --include-after=src --to-github-annotations=annotations.json
+
+  - name: Annotate
+    uses: yuzutech/annotations-action@v0.6.0
+    with:
+      repo-token: ${{ secrets.GITHUB_TOKEN }}
+      title: Semantic versioning
+      input: ./annotations.json
+```
 
 ### Releasing
 

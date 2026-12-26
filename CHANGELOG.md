@@ -4,6 +4,8 @@ This project follows [Semantic Versioning 2.0.0](http://semver.org/).
 
 ## <a name="unreleased"></a>Unreleased
 ### Added
+* `compare --uncommitted` to compare staged, unstaged and untracked changes against a commit
+* `compare --to-github-annotations <file>` to output GitHub check annotations
 * `suggest` compares the previous semantic version tag when HEAD matches the selected tag
 
 ### Changed

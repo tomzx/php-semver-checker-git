@@ -67,6 +67,64 @@ class CliIntegrationTest extends TestCase
 		$this->assertSame($this->afterHash, $json['after']);
 	}
 
+	public function testCompareWritesGithubAnnotations()
+	{
+		$annotationsPath = $this->temporaryDirectory.'/annotations.json';
+		[$exitCode] = $this->runCli([
+			'compare',
+			'v1.0.0',
+			'HEAD',
+			'--include-before=src',
+			'--include-after=src',
+			'--to-github-annotations='.$annotationsPath,
+		]);
+
+		$this->assertSame(0, $exitCode);
+		$annotations = json_decode(file_get_contents($annotationsPath), true);
+		$this->assertIsArray($annotations);
+		$this->assertCount(1, $annotations);
+		$this->assertSame('src/Foo.php', $annotations[0]['file']);
+		$this->assertSame(2, $annotations[0]['line']);
+		$this->assertSame('failure', $annotations[0]['annotation_level']);
+		$this->assertSame('Semantic versioning MAJOR (V006)', $annotations[0]['title']);
+		$this->assertStringContainsString('Method has been removed.', $annotations[0]['message']);
+	}
+
+	public function testCompareUncommittedChangesAgainstHead()
+	{
+		$newFoo = "<?php\nclass Foo { public function baz() {} }\n";
+		$newBar = "<?php\nclass Bar {}\n";
+		file_put_contents($this->temporaryDirectory.'/src/Foo.php', $newFoo);
+		file_put_contents($this->temporaryDirectory.'/src/Bar.php', $newBar);
+
+		$annotationsPath = $this->temporaryDirectory.'/annotations.json';
+		$jsonPath = $this->temporaryDirectory.'/report.json';
+		[$exitCode, $output] = $this->runCli([
+			'compare',
+			'--uncommitted',
+			'--include-before=src',
+			'--include-after=src',
+			'--to-github-annotations='.$annotationsPath,
+			'--to-json='.$jsonPath,
+		]);
+
+		$this->assertSame(0, $exitCode);
+		$this->assertStringContainsString('Suggested semantic versioning change: MAJOR', $output);
+		$this->assertSame($newFoo, file_get_contents($this->temporaryDirectory.'/src/Foo.php'));
+		$this->assertSame($newBar, file_get_contents($this->temporaryDirectory.'/src/Bar.php'));
+		$this->assertStringContainsString('M src/Foo.php', $this->runGit(['status', '--porcelain']));
+		$this->assertStringContainsString('?? src/Bar.php', $this->runGit(['status', '--porcelain']));
+
+		$annotations = json_decode(file_get_contents($annotationsPath), true);
+		$annotatedFiles = array_column($annotations, 'file');
+		$this->assertContains('src/Foo.php', $annotatedFiles);
+		$this->assertContains('src/Bar.php', $annotatedFiles);
+
+		$report = json_decode(file_get_contents($jsonPath), true);
+		$this->assertSame($this->afterHash, $report['before']);
+		$this->assertSame('WORKTREE', $report['after']);
+	}
+
 	public function testSuggestUsesPreviousTagWhenHeadMatchesSelectedTag()
 	{
 		$this->runGit(['tag', 'v2.0.0']);
