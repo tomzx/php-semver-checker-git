@@ -176,7 +176,7 @@ steps:
 php bin/php-semver-checker-git history --include-before=src --include-after=src
 ```
 
-This compares each pair of consecutive semantic version tags, ordered by version, and prints the initial tag, final tag, suggested tag, and whether the final tag matches the suggestion. Use `--to-json=history.json` to write the rows as JSON. The command uses temporary snapshots and does not modify the working tree or check out tags.
+This compares each pair of consecutive semantic version tags, ordered by version, and prints the initial tag, final tag, suggested tag, and whether the final tag matches the suggestion. Use `--to-json=history.json` to write the rows as JSON. The command uses temporary snapshots and does not modify the working tree or check out tags. On large repositories, `--jobs=4` analyzes tag pairs in parallel when the `pcntl` extension is available.
 
 ### Releasing
 

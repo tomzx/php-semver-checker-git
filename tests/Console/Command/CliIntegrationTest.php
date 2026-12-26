@@ -178,6 +178,17 @@ class CliIntegrationTest extends TestCase
 				'matches' => false,
 			],
 		], $history);
+
+		$parallelJsonPath = $this->temporaryDirectory.'/history-parallel.json';
+		[$parallelExitCode] = $this->runCli([
+			'history',
+			'--jobs=2',
+			'--include-before=src',
+			'--include-after=src',
+			'--to-json='.$parallelJsonPath,
+		]);
+		$this->assertSame(0, $parallelExitCode);
+		$this->assertSame($history, json_decode(file_get_contents($parallelJsonPath), true));
 	}
 
 	public function testSuggestOutputsOnlySuggestedVersion()

@@ -55,18 +55,40 @@ class WorkingTreeChanges
 	 */
 	public function exportFilesFromCommit($commit, array $files, $destination)
 	{
+		if ($files === []) {
+			return;
+		}
+
+		$requests = [];
 		foreach ($files as $file) {
-			$process = new Process(array_merge(['git', '-C', $this->repositoryPath], ['show', $commit.':'.$file]));
-			$process->run();
-			if (!$process->isSuccessful()) {
+			$requests[] = $commit.':'.$file;
+		}
+		$process = new Process(array_merge(['git', '-C', $this->repositoryPath], ['cat-file', '--batch']));
+		$process->setInput(implode("\n", $requests)."\n");
+		$process->mustRun();
+		$output = $process->getOutput();
+
+		$offset = 0;
+		foreach ($files as $file) {
+			$headerEnd = strpos($output, "\n", $offset);
+			if ($headerEnd === false) {
+				break;
+			}
+			$header = substr($output, $offset, $headerEnd - $offset);
+			$offset = $headerEnd + 1;
+			if (str_ends_with($header, ' missing') || str_ends_with($header, ' ambiguous')) {
 				continue;
 			}
+			$headerParts = explode(' ', $header);
+			$size = (int)end($headerParts);
+			$content = substr($output, $offset, $size);
+			$offset += $size + 1;
 			$target = rtrim($destination, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.$file;
 			$directory = dirname($target);
 			if (!is_dir($directory)) {
 				mkdir($directory, 0777, true);
 			}
-			file_put_contents($target, $process->getOutput());
+			file_put_contents($target, $content);
 		}
 	}
 

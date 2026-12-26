@@ -31,6 +31,7 @@ class HistoryCommand extends BaseCommand
 			new InputOption('exclude-before', null, InputOption::VALUE_REQUIRED, 'List of paths to exclude <info>(comma separated)</info>'),
 			new InputOption('exclude-after', null, InputOption::VALUE_REQUIRED, 'List of paths to exclude <info>(comma separated)</info>'),
 			new InputOption('to-json', null, InputOption::VALUE_REQUIRED, 'Output the history to a JSON file'),
+			new InputOption('jobs', 'j', InputOption::VALUE_REQUIRED, 'Number of tag pairs to analyze in parallel (default: 1)', 1),
 			new InputOption('config', null, InputOption::VALUE_REQUIRED, 'A configuration file to configure php-semver-checker-git'),
 		]);
 	}
@@ -49,39 +50,27 @@ class HistoryCommand extends BaseCommand
 			return 1;
 		}
 
-		$changes = new WorkingTreeChanges($repository);
-		$finder = new Finder();
-		$sourceFilter = new SourceFilter();
-		$suggester = new VersionSuggester();
-		$rows = [];
-
 		$includeBefore = $this->config->get('include-before');
 		$excludeBefore = $this->config->get('exclude-before');
 		$includeAfter = $this->config->get('include-after');
 		$excludeAfter = $this->config->get('exclude-after');
 
-		for ($index = 1; $index < count($tags); $index++) {
-			$initialTag = $tags[$index - 1];
-			$finalTag = $tags[$index];
-			$report = $this->analyzeTagPair(
-				$changes,
-				$finder,
-				$sourceFilter,
-				$initialTag,
-				$finalTag,
-				$includeBefore,
-				$excludeBefore,
-				$includeAfter,
-				$excludeAfter
-			);
-			$suggestedTag = $suggester->suggest($report, new SemanticVersion($initialTag));
-			$suggestedVersion = $suggestedTag->getVersion();
-			$rows[] = [
-				'initial_tag' => $initialTag,
-				'final_tag' => $finalTag,
-				'suggested_tag' => $suggestedVersion,
-				'matches' => $this->isSameVersion($suggestedTag, $finalTag),
-			];
+		$jobs = max(1, (int)($this->config->get('jobs') ?: 1));
+		if ($jobs > 1 && function_exists('pcntl_fork') && count($tags) > 2) {
+			$rows = $this->analyzeTagPairsInParallel($repository, $tags, $jobs, $includeBefore, $excludeBefore, $includeAfter, $excludeAfter);
+		} else {
+			$rows = [];
+			for ($index = 1; $index < count($tags); $index++) {
+				$rows[] = $this->analyzeTagPairRow(
+					$repository,
+					$tags[$index - 1],
+					$tags[$index],
+					$includeBefore,
+					$excludeBefore,
+					$includeAfter,
+					$excludeAfter
+				);
+			}
 		}
 
 		$toJson = $this->config->get('to-json');
@@ -102,6 +91,112 @@ class HistoryCommand extends BaseCommand
 		$table->render();
 
 		return 0;
+	}
+
+	/**
+	 * @param \Gitter\Repository $repository
+	 * @param string             $initialTag
+	 * @param string             $finalTag
+	 * @param string|null        $includeBefore
+	 * @param string|null        $excludeBefore
+	 * @param string|null        $includeAfter
+	 * @param string|null        $excludeAfter
+	 * @return array
+	 */
+	private function analyzeTagPairRow(Repository $repository, $initialTag, $finalTag, $includeBefore, $excludeBefore, $includeAfter, $excludeAfter)
+	{
+		$report = $this->analyzeTagPair(
+			new WorkingTreeChanges($repository),
+			new Finder(),
+			new SourceFilter(),
+			$initialTag,
+			$finalTag,
+			$includeBefore,
+			$excludeBefore,
+			$includeAfter,
+			$excludeAfter
+		);
+		$suggestedTag = (new VersionSuggester())->suggest($report, new SemanticVersion($initialTag));
+		$row = [
+			'initial_tag' => $initialTag,
+			'final_tag' => $finalTag,
+			'suggested_tag' => $suggestedTag->getVersion(),
+			'matches' => $this->isSameVersion($suggestedTag, $finalTag),
+		];
+		unset($report, $suggestedTag);
+		gc_collect_cycles();
+		return $row;
+	}
+
+	/**
+	 * @param \Gitter\Repository $repository
+	 * @param string[]           $tags
+	 * @param int                $jobs
+	 * @param string|null        $includeBefore
+	 * @param string|null        $excludeBefore
+	 * @param string|null        $includeAfter
+	 * @param string|null        $excludeAfter
+	 * @return array
+	 */
+	private function analyzeTagPairsInParallel(Repository $repository, array $tags, $jobs, $includeBefore, $excludeBefore, $includeAfter, $excludeAfter)
+	{
+		$resultDirectory = $this->createTemporaryDirectory();
+		$totalPairs = count($tags) - 1;
+		$running = 0;
+		$nextPair = 1;
+		try {
+			while ($nextPair <= $totalPairs || $running > 0) {
+				while ($nextPair <= $totalPairs && $running < $jobs) {
+					$pair = $nextPair;
+					$pid = pcntl_fork();
+					if ($pid === -1) {
+						throw new RuntimeException('Could not fork worker process.');
+					}
+					if ($pid === 0) {
+						try {
+							$row = $this->analyzeTagPairRow(
+								$repository,
+								$tags[$pair - 1],
+								$tags[$pair],
+								$includeBefore,
+								$excludeBefore,
+								$includeAfter,
+								$excludeAfter
+							);
+							file_put_contents($resultDirectory.'/'.$pair.'.json', json_encode($row));
+							exit(0);
+						} catch (\Throwable $e) {
+							file_put_contents($resultDirectory.'/'.$pair.'.error', $e->getMessage());
+							exit(1);
+						}
+					}
+					$running++;
+					$nextPair++;
+				}
+				if ($running > 0) {
+					$pid = pcntl_wait($status);
+					if ($pid > 0) {
+						$running--;
+					}
+				}
+			}
+
+			$rows = [];
+			for ($pair = 1; $pair <= $totalPairs; $pair++) {
+				$errorFile = $resultDirectory.'/'.$pair.'.error';
+				if (is_file($errorFile)) {
+					throw new RuntimeException(sprintf('Tag pair %d analysis failed: %s', $pair, file_get_contents($errorFile)));
+				}
+				$resultFile = $resultDirectory.'/'.$pair.'.json';
+				if (!is_file($resultFile)) {
+					throw new RuntimeException(sprintf('Tag pair %d analysis returned no result.', $pair));
+				}
+				$rows[] = json_decode(file_get_contents($resultFile), true);
+			}
+			return $rows;
+		} finally {
+			$this->removeDirectory($resultDirectory);
+		}
 	}
 
 	/**

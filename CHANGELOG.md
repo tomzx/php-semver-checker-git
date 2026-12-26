@@ -5,6 +5,10 @@ This project follows [Semantic Versioning 2.0.0](http://semver.org/).
 ## <a name="unreleased"></a>Unreleased
 ### Added
 * `history` command to compare consecutive semantic version tags and report suggested versions
+* `history --jobs=N` option to analyze tag pairs in parallel
+
+### Changed
+* Optimized `history` with batched Git object extraction, garbage collection between pairs, and optional parallel workers
 
 
 ## <a name="v0.11.0"></a>v0.11.0 (2026-12-26)
