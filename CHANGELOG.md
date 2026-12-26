@@ -3,6 +3,9 @@
 This project follows [Semantic Versioning 2.0.0](http://semver.org/).
 
 ## <a name="unreleased"></a>Unreleased
+
+## <a name="v0.9.0"></a>v0.9.0 (2026-12-26)
+[Full Changelog](https://github.com/tomzx/php-semver-checker-git/compare/v0.8.1...v0.9.0)
 ### Added
 * Support for PHP 8.2, 8.3, 8.4, 8.5 and 8.6
 * Build .phar with GitHub Actions
