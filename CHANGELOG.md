@@ -3,6 +3,9 @@
 This project follows [Semantic Versioning 2.0.0](http://semver.org/).
 
 ## <a name="unreleased"></a>Unreleased
+
+## <a name="v0.10.0"></a>v0.10.0 (2026-12-26)
+[Full Changelog](https://github.com/tomzx/php-semver-checker-git/compare/v0.9.0...v0.10.0)
 ### Added
 * `--only-version` option for `suggest` to output only the suggested semantic version
 
